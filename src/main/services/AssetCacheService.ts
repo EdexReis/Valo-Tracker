@@ -4,6 +4,7 @@ import { app } from 'electron'
 import type { AgentInfo, AssetsPayload, MapInfo, Pt, WeaponInfo } from '@shared/types'
 import { log } from '../logger'
 import { getLanguage, tr } from '@shared/i18n'
+import { activeActId } from '@shared/ranks'
 
 interface SlimSkin {
   uuid: string
@@ -29,6 +30,7 @@ export interface SeasonInfo {
   uuid: string
   name: string
   start: number
+  end: number
 }
 
 interface CacheFile {
@@ -37,7 +39,6 @@ interface CacheFile {
   lang: string
   weapons: WeaponInfo[]
   seasons: SeasonInfo[]
-  activeSeasonId: string | null
   tiers: TierInfo[]
   agents: AgentInfo[]
   maps: MapInfo[]
@@ -66,7 +67,6 @@ export class AssetCacheService {
   private chromaById = new Map<string, { uuid: string; icon: string | null }>()
   private buddyByLevel = new Map<string, SlimBuddy>()
   private tierByNum = new Map<number, TierInfo>()
-  private activeSeason: string | null = null
   private seasonById = new Map<string, SeasonInfo>()
   private weapons: WeaponInfo[] = []
   private loading: Promise<void> | null = null
@@ -92,7 +92,7 @@ export class AssetCacheService {
     } catch {
       /* no cache */
     }
-    if (!cache || !cache.tiers || cache.agents.some((a) => a.role === undefined) || !cache.seasons || !cache.weapons || cache.lang !== getLanguage() || cache.maps.some((m) => m.calib === undefined) || Date.now() - cache.savedAt > TTL_MS) {
+    if (!cache || !cache.tiers || cache.agents.some((a) => a.role === undefined) || !cache.seasons || cache.seasons.some((s) => s.end === undefined) || !cache.weapons || cache.lang !== getLanguage() || cache.maps.some((m) => m.calib === undefined) || Date.now() - cache.savedAt > TTL_MS) {
       try {
         cache = await this.fetchAll()
         try {
@@ -123,7 +123,6 @@ export class AssetCacheService {
       getData(`/competitivetiers?language=${getLanguage() === 'en' ? 'en-US' : 'tr-TR'}`),
       getData('/weapons')
     ])
-    const activeAct = seasons.find((s) => s.type === 'EAresSeasonType::Act' && s.isActive)
     const latestTiers: any[] = tierSets[tierSets.length - 1]?.tiers ?? []
     return {
       savedAt: Date.now(),
@@ -136,10 +135,10 @@ export class AssetCacheService {
           return {
             uuid: s.uuid as string,
             name: `${episode?.displayName ?? ''} ${s.displayName}`.trim(),
-            start: Date.parse(s.startTime) || 0
+            start: Date.parse(s.startTime) || 0,
+            end: Date.parse(s.endTime) || 0
           }
         }),
-      activeSeasonId: activeAct?.uuid ?? null,
       tiers: latestTiers.map((t) => ({ tier: t.tier, name: t.tierName, icon: t.largeIcon ?? t.smallIcon ?? null })),
       agents: agents.map((a) => ({ uuid: a.uuid, name: a.displayName, icon: a.displayIcon, role: a.role?.displayName ?? '' })),
       maps: maps.map((m) => ({
@@ -175,7 +174,6 @@ export class AssetCacheService {
     this.agentById = new Map(c.agents.map((a) => [a.uuid, a]))
     this.mapByUrl = new Map(c.maps.map((m) => [m.mapUrl, m]))
     this.weapons = c.weapons
-    this.activeSeason = c.activeSeasonId
     this.seasonById = new Map(c.seasons.map((s) => [s.uuid, s]))
     this.tierByNum = new Map(c.tiers.map((t) => [t.tier, t]))
     this.skinList = c.skins
@@ -218,7 +216,7 @@ export class AssetCacheService {
   }
 
   get activeSeasonId(): string | null {
-    return this.activeSeason
+    return activeActId([...this.seasonById.values()], Date.now())
   }
 
   tier(num: number): TierInfo {

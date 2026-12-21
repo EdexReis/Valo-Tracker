@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { analyzeSeasons, shortSeasonName } from './ranks'
+import { activeActId, analyzeSeasons, shortSeasonName } from './ranks'
 
 const order = (id: string): number => Number(id.replace('s', ''))
 
@@ -40,6 +40,23 @@ describe('analyzeSeasons', () => {
 
   it('treats a player without data as unranked', () => {
     expect(analyzeSeasons(null, 's1', order)).toEqual({ currentTier: 0, currentRR: 0, peakTier: 0, peakSeasonId: null, past: [] })
+  })
+})
+
+describe('activeActId', () => {
+  const acts = [
+    { uuid: 'old', start: 0, end: 100 },
+    { uuid: 'now', start: 100, end: 200 },
+    { uuid: 'next', start: 200, end: 300 }
+  ]
+
+  it('picks the act by date, also right at a rollover', () => {
+    expect(activeActId(acts, 150)).toBe('now')
+    expect(activeActId(acts, 200)).toBe('next')
+  })
+
+  it('returns null outside every act', () => {
+    expect(activeActId(acts, 300)).toBeNull()
   })
 })
 

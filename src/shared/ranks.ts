@@ -57,6 +57,11 @@ export function analyzeSeasons(
   return { currentTier, currentRR, peakTier, peakSeasonId, past }
 }
 
+/** The act running at `now`. valorant-api has no "active" flag, so it is picked by date. */
+export function activeActId(acts: Array<{ uuid: string; start: number; end: number }>, now: number): string | null {
+  return acts.find((a) => a.start <= now && now < a.end)?.uuid ?? null
+}
+
 const ROMAN: Record<string, number> = { I: 1, II: 2, III: 3, IV: 4, V: 5, VI: 6 }
 
 /** "EPISODE 9 ACT II" -> "E9 A2". Anything else is returned unchanged. */
