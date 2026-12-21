@@ -1,7 +1,6 @@
 import type { ComponentType } from 'react'
-import { BarChart3, Bot, Crosshair, Gem, Target, ScrollText, Settings, History, ShoppingBag, Swords, type LucideIcon } from 'lucide-react'
+import { BarChart3, Bot, Gem, Target, ScrollText, Settings, History, Search, ShoppingBag, Swords, type LucideIcon } from 'lucide-react'
 import LiveMatchPage from './pages/LiveMatchPage'
-import InstalockPage from './pages/InstalockPage'
 import LogPage from './pages/LogPage'
 import HistoryPage from './pages/HistoryPage'
 import StatsPage from './pages/StatsPage'
@@ -10,6 +9,7 @@ import CrosshairLibraryPage from './pages/CrosshairLibraryPage'
 import CoachPage from './pages/CoachPage'
 import SettingsPage from './pages/SettingsPage'
 import StorefrontPage from './pages/StorefrontPage'
+import ProfilePage from './pages/ProfilePage'
 
 export interface TabDef {
   id: string
@@ -21,7 +21,7 @@ export interface TabDef {
 /** Add a new feature tab by appending an entry here. */
 export const TABS: TabDef[] = [
   { id: 'live', label: 'Canlı Maç', icon: Swords, component: LiveMatchPage },
-  { id: 'instalock', label: 'Instalocker', icon: Crosshair, component: InstalockPage },
+  { id: 'profile', label: 'Profil Ara', icon: Search, component: ProfilePage },
   { id: 'stats', label: 'İstatistik', icon: BarChart3, component: StatsPage },
   { id: 'history', label: 'Kariyer / Geçmiş', icon: History, component: HistoryPage },
   { id: 'collection', label: 'Koleksiyon', icon: Gem, component: CollectionPage },

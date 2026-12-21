@@ -79,6 +79,7 @@ export class MmrService {
       peakTierName: peak.name,
       peakTierIcon: peak.icon,
       peakSeason: seasonLabel(a.peakSeasonId),
+      peakWins: (a.peakSeasonId && seasons?.[a.peakSeasonId]?.WinsByTier?.[String(a.peakTier)]) || 0,
       pastRanks: a.past.map((p) => {
         const info = this.assets.tier(p.tier)
         return { season: seasonLabel(p.seasonId) ?? '?', tier: p.tier, tierName: info.name, tierIcon: info.icon }

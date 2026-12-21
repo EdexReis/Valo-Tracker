@@ -1,11 +1,11 @@
 import path from 'node:path'
 import { readFileSync, writeFileSync } from 'node:fs'
 import { app, safeStorage } from 'electron'
-import type { AppSettings, DiscordWebhookView, InstalockSettings, TelegramInput, TelegramSettingsView } from '@shared/types'
+import type { AppSettings, DiscordWebhookView, TelegramInput, TelegramSettingsView, RiotKeyView } from '@shared/types'
 import { isDiscordWebhookUrl } from '@shared/webhook'
+import { isRiotApiKey } from '@shared/lookup'
 import { tr } from '@shared/i18n'
 
-const DEFAULTS: InstalockSettings = { enabled: false, defaultAgent: null, agentByMap: {} }
 
 export const APP_DEFAULTS: AppSettings = {
   startWithWindows: false,
@@ -13,13 +13,11 @@ export const APP_DEFAULTS: AppSettings = {
   discordRpc: true,
   overlayEnabled: true,
   overlayShortcut: 'CommandOrControl+Tab',
-  dodgeAssistant: true,
   region: 'eu',
   autoCoach: false,
   breakReminders: true,
   breakAfterHours: 3,
   nativeNotifications: true,
-  instalockRiskAck: false,
   telegramCommands: true,
   weeklyReport: true,
   goalWeeklyMatches: 10,
@@ -64,22 +62,22 @@ function writeJson(file: string, data: unknown): void {
 
 export class SettingsService {
   private dir = app.getPath('userData')
-  private file = path.join(this.dir, 'settings.json')
   private appFile = path.join(this.dir, 'app-settings.json')
   private telegramFile = path.join(this.dir, 'telegram.json')
   private webhookFile = path.join(this.dir, 'discord-webhook.json')
   private discordWebhook = ''
-  private settings: InstalockSettings
+  private riotKeyFile = path.join(this.dir, 'riot-key.json')
+  private riotKey = ''
   private appSettings: AppSettings
   private telegram: { botToken: string; chatId: string } = { botToken: '', chatId: '' }
 
   constructor() {
-    this.settings = { ...DEFAULTS, ...readJson<InstalockSettings>(this.file) }
     // First run: pick the language from the OS locale. Existing users (a settings file without a language) stay on Turkish.
     const saved = readJson<AppSettings>(this.appFile)
     const firstRunLanguage = app.getLocale().toLowerCase().startsWith('tr') ? 'tr' : 'en'
     this.appSettings = { ...APP_DEFAULTS, language: saved ? 'tr' : firstRunLanguage, ...saved }
     this.loadWebhook()
+    this.loadRiotKey()
     try {
       const t = readJson<TelegramStored>(this.telegramFile)
       if (t) {
@@ -121,14 +119,33 @@ export class SettingsService {
     return this.getDiscordWebhookView()
   }
 
-  get(): InstalockSettings {
-    return this.settings
+  private loadRiotKey(): void {
+    try {
+      const k = readJson<{ key: string; encrypted: boolean }>(this.riotKeyFile)
+      if (k) this.riotKey = k.encrypted ? safeStorage.decryptString(Buffer.from(k.key, 'base64')) : k.key
+    } catch {
+      /* the encrypted blob cannot be read */
+    }
   }
 
-  save(next: InstalockSettings): InstalockSettings {
-    this.settings = { ...DEFAULTS, ...next }
-    writeJson(this.file, this.settings)
-    return this.settings
+  /** The user's own Riot API key. Main process only. */
+  getRiotKey(): string {
+    return this.riotKey
+  }
+
+  getRiotKeyView(): RiotKeyView {
+    const k = this.riotKey
+    return { configured: !!k, hint: k ? `…${k.slice(-4)}` : '' }
+  }
+
+  /** An empty string removes the key. */
+  saveRiotKey(key: string): RiotKeyView {
+    const clean = key.trim()
+    if (clean && !isRiotApiKey(clean)) throw new Error(tr('Geçerli bir Riot API anahtarı değil.'))
+    this.riotKey = clean
+    const encrypted = safeStorage.isEncryptionAvailable()
+    writeJson(this.riotKeyFile, { key: encrypted ? safeStorage.encryptString(clean).toString('base64') : clean, encrypted })
+    return this.getRiotKeyView()
   }
 
   getApp(): AppSettings {

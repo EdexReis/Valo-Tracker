@@ -162,6 +162,15 @@ export class MatchService {
       .sort((a, b) => b.startMillis - a.startMillis)
   }
 
+  /** RR gained or lost in the latest competitive matches of any player, by match id. */
+  async getRRChanges(playerPuuid: string): Promise<Map<string, number>> {
+    const res = await this.auth.remote<{ Matches?: any[] }>(
+      'GET',
+      `${REGION.pd}/mmr/v1/players/${playerPuuid}/competitiveupdates?startIndex=0&endIndex=20&queue=competitive`
+    )
+    return new Map((res.Matches ?? []).filter((u) => typeof u.RankedRatingEarned === 'number').map((u) => [u.MatchID, u.RankedRatingEarned]))
+  }
+
   private staleFailed = new Set<string>()
 
   /**

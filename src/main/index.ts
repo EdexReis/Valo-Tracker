@@ -10,8 +10,8 @@ import type {
   CoachMode,
   CoachResult,
   CoPlayerRow,
+  ProfileSearch,
   ExportResult,
-  InstalockSettings,
   TimelineExportOptions,
   TimelineFormat,
   OverlayMeStats,
@@ -51,6 +51,7 @@ import { startUpdater } from './services/UpdateService'
 import { MmrService } from './services/MmrService'
 import { CoreGameService } from './services/CoreGameService'
 import { PlayerStatsService } from './services/PlayerStatsService'
+import { ProfileLookupService } from './services/ProfileLookupService'
 import { getLanguage, locale, setLanguage, tr } from '@shared/i18n'
 
 let win: BrowserWindow | null = null
@@ -154,12 +155,10 @@ function wire(): void {
   const mmr = new MmrService(auth, assets)
   const matches = new MatchService(auth, assets, history)
   const playerStats = new PlayerStatsService(matches)
+  const lookup = new ProfileLookupService(auth, mmr, matches, history, () => settings.getRiotKey(), () => settings.getApp().region)
   const pregame = new PregameService(
     auth,
     assets,
-    settings,
-    matches,
-    (w) => send(IPC.evDodge, w),
     (s) => {
       send(IPC.evStage, s)
       rpc.updatePresence({ details: tr('Ajan Seçimi: {map}', { map: s.mapName }), state: s.agentName ?? tr('Ajan kilitleniyor...') })
@@ -177,6 +176,10 @@ function wire(): void {
         auth.puuid,
         m.matchId,
         m.players.filter((p) => !p.isSelf && p.teamId === self.teamId && !p.isStreamerMode).map((p) => p.puuid)
+      )
+      history.recordSeen(
+        auth.puuid,
+        m.players.filter((p) => !p.isSelf && !p.isStreamerMode && p.tag).map((p) => ({ puuid: p.puuid, name: p.name, tag: p.tag }))
       )
     }
     // Keep the start time stable across re-scans of the same match.
@@ -413,8 +416,6 @@ function wire(): void {
     await assets.load()
     return assets.getAssets()
   })
-  ipcMain.handle(IPC.getSettings, () => settings.get())
-  ipcMain.handle(IPC.saveSettings, (_e, s: InstalockSettings) => settings.save(s))
   ipcMain.handle(IPC.getAppSettings, () => settings.getApp())
   ipcMain.handle(IPC.saveAppSettings, (_e, s: AppSettings) => {
     const saved = settings.saveApp(sanitizeApp(s))
@@ -424,7 +425,6 @@ function wire(): void {
   })
   ipcMain.handle(IPC.getMatch, () => core.current)
   ipcMain.handle(IPC.scanMatch, () => core.scan(true))
-  ipcMain.handle(IPC.triggerPregame, () => pregame.handle(true))
   ipcMain.handle(IPC.getStorefront, () => storefront.get())
   ipcMain.handle(IPC.getCollection, () => storefront.getCollection())
   ipcMain.handle(IPC.getWishlist, async () => {
@@ -485,7 +485,7 @@ function wire(): void {
     })
     if (pick.canceled || !pick.filePath) return { ok: false, canceled: true }
     try {
-      const body = { version: 1, app: settings.getApp(), instalock: settings.get(), crosshairs: crosshairs.list(), wishlist: wishlist.uuids() }
+      const body = { version: 1, app: settings.getApp(), crosshairs: crosshairs.list(), wishlist: wishlist.uuids() }
       await writeFile(pick.filePath, JSON.stringify(body, null, 2), 'utf8')
       return { ok: true, path: pick.filePath }
     } catch (e) {
@@ -498,14 +498,12 @@ function wire(): void {
     try {
       const data = JSON.parse(await readFile(pick.filePaths[0], 'utf8')) as {
         app?: AppSettings
-        instalock?: InstalockSettings
         crosshairs?: Array<{ id: string; name: string; code: string }>
         wishlist?: string[]
       }
       if (!data || typeof data !== 'object' || data.app === undefined) return { ok: false, error: tr('Bu bir Valo Tracker yedeği değil.') }
       // A file from elsewhere must not switch the risky features on: the risk acknowledgement is always asked again.
-      const saved = settings.saveApp(sanitizeApp({ ...APP_DEFAULTS, ...data.app, instalockRiskAck: false, playerStats: false, onboardingDone: true }))
-      if (data.instalock) settings.save(data.instalock)
+      const saved = settings.saveApp(sanitizeApp({ ...APP_DEFAULTS, ...data.app, playerStats: false, onboardingDone: true }))
       if (Array.isArray(data.crosshairs)) crosshairs.replace(data.crosshairs)
       if (Array.isArray(data.wishlist)) wishlist.replace(data.wishlist)
       applyApp(saved)
@@ -565,6 +563,15 @@ function wire(): void {
     const names = await matches.resolveNames(rows.map((r) => r.puuid)).catch(() => new Map<string, string>())
     return rows.map((r) => ({ ...r, name: names.get(r.puuid) ?? null }))
   })
+  ipcMain.handle(IPC.searchProfile, async (_e, riotId: string): Promise<ProfileSearch> => {
+    try {
+      return { ok: true, profile: await lookup.search(riotId) }
+    } catch (e) {
+      return { ok: false, error: (e as Error).message }
+    }
+  })
+  ipcMain.handle(IPC.getRiotKey, () => settings.getRiotKeyView())
+  ipcMain.handle(IPC.saveRiotKey, (_e, key: string) => settings.saveRiotKey(String(key)))
   ipcMain.handle(IPC.testAI, (): Promise<AiTestResult> => coach.ping())
   ipcMain.handle(IPC.getTelegram, () => settings.getTelegramView())
   ipcMain.handle(IPC.saveTelegram, (_e, input: TelegramInput) => {
@@ -575,7 +582,6 @@ function wire(): void {
   ipcMain.handle(IPC.testTelegram, (_e, input: TelegramInput) => telegram.test(input))
   ipcMain.handle(IPC.getAICoaching, (_e, mode: CoachMode) => runCoach(mode === 'trend' ? 'trend' : 'last'))
   ipcMain.handle(IPC.getCompWarning, () => pregame.compWarning)
-  ipcMain.handle(IPC.getDodgeWarning, () => pregame.warning)
   ipcMain.handle(IPC.getCrosshairs, () => crosshairs.list())
   ipcMain.handle(IPC.addCrosshair, (_e, input: { name: string; code: string }) => crosshairs.add(input))
   ipcMain.handle(IPC.removeCrosshair, (_e, id: string) => crosshairs.remove(String(id)))

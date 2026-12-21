@@ -46,14 +46,6 @@ export interface AssetsPayload {
   weapons: WeaponInfo[]
 }
 
-export interface InstalockSettings {
-  enabled: boolean
-  /** Agent used on maps without a specific selection (null = do nothing). */
-  defaultAgent: string | null
-  /** mapUuid -> agentUuid */
-  agentByMap: Record<string, string>
-}
-
 export interface WeaponLoadout {
   weaponId: string
   weaponName: string
@@ -73,6 +65,8 @@ export interface PlayerMmr {
   peakTierIcon: string | null
   /** act the peak was reached in, e.g. "E9 A2" */
   peakSeason: string | null
+  /** wins at the peak tier during that act */
+  peakWins: number
   /** last finished acts with a rank, newest first */
   pastRanks: Array<{ season: string; tier: number; tierName: string; tierIcon: string | null }>
 }
@@ -201,18 +195,6 @@ export interface SessionRR {
   currentRR: number
 }
 
-export interface RiskyPlayer {
-  puuid: string
-  /** GameName#TagLine when it could be resolved */
-  name?: string
-  reasons: string[]
-}
-
-export interface DodgeWarning {
-  matchId: string
-  players: RiskyPlayer[]
-}
-
 export interface TelegramInput {
   botToken: string
   chatId: string
@@ -312,14 +294,11 @@ export interface AppSettings {
   overlayEnabled: boolean
   /** Electron accelerator, e.g. CommandOrControl+Tab */
   overlayShortcut: string
-  dodgeAssistant: boolean
   region: RegionKey
   autoCoach: boolean
   breakReminders: boolean
   breakAfterHours: number
   nativeNotifications: boolean
-  /** the user confirmed the ban-risk warning for the instalocker */
-  instalockRiskAck: boolean
   /** answer /rank, /magaza... commands sent from the saved Telegram chat */
   telegramCommands: boolean
   /** send a weekly summary on Sunday evening */
@@ -482,13 +461,10 @@ export type WindowAction = 'minimize' | 'maximize' | 'close'
 export interface ValoApi {
   getStatus(): Promise<AppStatus>
   getAssets(): Promise<AssetsPayload>
-  getSettings(): Promise<InstalockSettings>
-  saveSettings(settings: InstalockSettings): Promise<InstalockSettings>
   getAppSettings(): Promise<AppSettings>
   saveAppSettings(settings: AppSettings): Promise<AppSettings>
   getMatch(): Promise<MatchSnapshot | null>
   scanMatch(): Promise<MatchSnapshot | null>
-  triggerPregame(): Promise<void>
   getStorefront(): Promise<StorefrontData>
   getCollection(): Promise<CollectionData>
   getWishlist(): Promise<SkinHit[]>
@@ -513,6 +489,9 @@ export interface ValoApi {
   testDiscordWebhook(url: string): Promise<WebhookResult>
   sendLastMatchToDiscord(): Promise<WebhookResult>
   getCoPlayers(): Promise<CoPlayerRow[]>
+  searchProfile(riotId: string): Promise<ProfileSearch>
+  getRiotKey(): Promise<RiotKeyView>
+  saveRiotKey(key: string): Promise<RiotKeyView>
   getOverlayMe(): Promise<OverlayMeStats>
   exportTimeline(matchId: string, format: TimelineFormat, opts: TimelineExportOptions): Promise<ExportResult>
   getSessionRR(): Promise<SessionRR>
@@ -524,8 +503,6 @@ export interface ValoApi {
   onLightMode(cb: (on: boolean) => void): () => void
   getAICoaching(mode: CoachMode): Promise<CoachResult>
   onCoach(cb: (e: CoachEvent) => void): () => void
-  getDodgeWarning(): Promise<DodgeWarning | null>
-  onDodgeWarning(cb: (w: DodgeWarning | null) => void): () => void
   onStage(cb: (s: PregameStage) => void): () => void
   getCrosshairs(): Promise<SavedCrosshair[]>
   addCrosshair(input: { name: string; code: string }): Promise<SavedCrosshair[]>
@@ -536,4 +513,22 @@ export interface ValoApi {
   onStatus(cb: (status: AppStatus) => void): () => void
   onMatch(cb: (match: MatchSnapshot | null) => void): () => void
   onLog(cb: (entry: LogEntry) => void): () => void
+}
+
+export interface ProfileResult {
+  name: string
+  tag: string
+  /** where the Riot ID was resolved */
+  source: 'friend' | 'seen' | 'api'
+  mmr: PlayerMmr
+  /** latest competitive matches, newest first; empty when none or unavailable */
+  matches: MatchSummary[]
+}
+
+export type ProfileSearch = { ok: true; profile: ProfileResult } | { ok: false; error: string }
+
+export interface RiotKeyView {
+  configured: boolean
+  /** masked key, e.g. ...a1b2 */
+  hint: string
 }

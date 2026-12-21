@@ -1,14 +1,12 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react'
 import { setLanguage } from '@shared/i18n'
-import type { AppSettings, CoachEvent, PregameStage, CompWarning, DodgeWarning, SessionRR, AppStatus, AssetsPayload, InstalockSettings, LogEntry, MatchSnapshot } from '@shared/types'
+import type { AppSettings, CoachEvent, PregameStage, CompWarning, SessionRR, AppStatus, AssetsPayload, LogEntry, MatchSnapshot } from '@shared/types'
 
 interface AppState {
   status: AppStatus
   assets: AssetsPayload
-  settings: InstalockSettings
   match: MatchSnapshot | null
   sessionRR: SessionRR
-  dodge: DodgeWarning | null
   comp: CompWarning | null
   appSettings: AppSettings
   appLoaded: boolean
@@ -17,9 +15,7 @@ interface AppState {
   stage: PregameStage | null
   logs: LogEntry[]
   scanning: boolean
-  updateSettings: (patch: Partial<InstalockSettings>) => void
   scanMatch: () => Promise<void>
-  triggerPregame: () => Promise<void>
 }
 
 const Ctx = createContext<AppState | null>(null)
@@ -33,10 +29,8 @@ export function useApp(): AppState {
 export function AppProvider({ children }: { children: ReactNode }): JSX.Element {
   const [status, setStatus] = useState<AppStatus>({ connection: 'waiting', gameState: 'UNKNOWN', puuid: null })
   const [assets, setAssets] = useState<AssetsPayload>({ agents: [], maps: [], weapons: [] })
-  const [settings, setSettings] = useState<InstalockSettings>({ enabled: false, defaultAgent: null, agentByMap: {} })
   const [match, setMatch] = useState<MatchSnapshot | null>(null)
   const [sessionRR, setSessionRR] = useState<SessionRR>({ ready: false, delta: 0, initialRR: 0, currentRR: 0 })
-  const [dodge, setDodge] = useState<DodgeWarning | null>(null)
   const [comp, setComp] = useState<CompWarning | null>(null)
   const [appSettings, setAppSettings] = useState<AppSettings>({
     startWithWindows: false,
@@ -44,13 +38,11 @@ export function AppProvider({ children }: { children: ReactNode }): JSX.Element 
     discordRpc: true,
     overlayEnabled: true,
     overlayShortcut: 'CommandOrControl+Tab',
-    dodgeAssistant: true,
     region: 'eu',
     autoCoach: false,
     breakReminders: true,
     breakAfterHours: 3,
     nativeNotifications: true,
-    instalockRiskAck: false,
     telegramCommands: true,
     weeklyReport: true,
     goalWeeklyMatches: 10,
@@ -83,10 +75,8 @@ export function AppProvider({ children }: { children: ReactNode }): JSX.Element 
   useEffect(() => {
     const api = window.api
     void api.getStatus().then(setStatus)
-    void api.getSettings().then(setSettings)
     void api.getMatch().then(setMatch)
     void api.getSessionRR().then(setSessionRR)
-    void api.getDodgeWarning().then(setDodge)
     void api.getCompWarning().then(setComp)
     void api.getAppSettings().then((s) => {
       setAppSettings(s)
@@ -107,7 +97,6 @@ export function AppProvider({ children }: { children: ReactNode }): JSX.Element 
       api.onStatus(setStatus),
       api.onMatch(setMatch),
       api.onSessionRR(setSessionRR),
-      api.onDodgeWarning(setDodge),
       api.onCompWarning(setComp),
       api.onLightMode((on) => document.documentElement.classList.toggle('light-mode', on)),
       api.onCoach(setLastCoach),
@@ -120,13 +109,6 @@ export function AppProvider({ children }: { children: ReactNode }): JSX.Element 
     }
   }, [])
 
-  const updateSettings = useCallback((patch: Partial<InstalockSettings>) => {
-    setSettings((prev) => {
-      const next = { ...prev, ...patch }
-      void window.api.saveSettings(next)
-      return next
-    })
-  }, [])
 
   const updateApp = useCallback((patch: Partial<AppSettings>) => {
     setAppSettings((prev) => {
@@ -145,11 +127,10 @@ export function AppProvider({ children }: { children: ReactNode }): JSX.Element 
     }
   }, [])
 
-  const triggerPregame = useCallback(() => window.api.triggerPregame(), [])
 
   const value = useMemo(
-    () => ({ status, assets, settings, match, sessionRR, dodge, comp, appSettings, appLoaded, updateApp, lastCoach, stage, logs, scanning, updateSettings, scanMatch, triggerPregame }),
-    [status, assets, settings, match, sessionRR, dodge, comp, appSettings, appLoaded, updateApp, lastCoach, stage, logs, scanning, updateSettings, scanMatch, triggerPregame]
+    () => ({ status, assets, match, sessionRR, comp, appSettings, appLoaded, updateApp, lastCoach, stage, logs, scanning, scanMatch }),
+    [status, assets, match, sessionRR, comp, appSettings, appLoaded, updateApp, lastCoach, stage, logs, scanning, scanMatch]
   )
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>
 }

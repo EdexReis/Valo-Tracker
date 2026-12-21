@@ -1,6 +1,6 @@
 import { useEffect, useState, type ReactNode } from 'react'
 import { Download, Loader2, Save, Send, ShieldAlert, Upload } from 'lucide-react'
-import type { DiscordWebhookView, TelegramSettingsView } from '@shared/types'
+import type { DiscordWebhookView, TelegramSettingsView, RiotKeyView } from '@shared/types'
 import { REGION_OPTIONS, SHORTCUT_OPTIONS } from '@shared/options'
 import { useApp } from '../store'
 import { tr } from '@shared/i18n'
@@ -115,9 +115,6 @@ function GeneralPanel(): JSX.Element {
           />
         </div>
       </Row>
-      <Row title={tr('Dodge asistanı')} hint={tr('Ajan seçiminde takım arkadaşlarının son maçlarına bakıp uyarır.')}>
-        <Toggle on={s.dodgeAssistant} onChange={(v) => updateApp({ dodgeAssistant: v })} label={tr('Dodge asistanı')} />
-      </Row>
       <Row
         title={tr('Oyun içi hafiflik modu')}
         hint={tr('Maç sırasında uygulamanın işlemlerinin önceliğini düşürür, animasyonları durdurur; mağaza, rapor ve mola kontrollerini maç bitene kadar bekletir.')}
@@ -183,12 +180,6 @@ function RiskPanel(): JSX.Element {
         {tr('Valo Tracker, Riot\'un resmi olmayan yerel istemci arayüzünü kullanır. Riot bunu desteklemez ve bu arayüz haber verilmeden değişebilir. Aşağıdaki özellikler hesabına yönelik risk taşıyabilir;')} <span className="font-semibold">{tr('önermiyoruz')}</span>{tr(', kullanım ve sorumluluk sana aittir.')}
       </p>
       <ul className="list-disc space-y-1.5 pl-5 text-sm text-val-text/90">
-        <li>
-          <span className="font-semibold">{tr('Instalocker:')}</span> {tr('Riot\'un ajan seçimi otomasyonu yapan araçlara geçici veya kalıcı hesap cezası verdiği bildirilmiştir.')}
-        </li>
-        <li>
-          <span className="font-semibold">{tr('Dodge asistanı:')}</span> {tr('Başka oyuncuların maç geçmişini okur. Riot\'un politikası izin vermemiş oyuncuların istatistiklerini göstermeyi kısıtlar.')}
-        </li>
         <li>
           <span className="font-semibold">{tr('Oyuncu istatistikleri:')}</span> {tr('Maçtaki herkesin maç geçmişini ardı ardına sorgular. Bu yoğun istek trafiği Riot tarafından otomasyon olarak algılanabilir. Yayıncı modundaki oyuncular için hiçbir veri çekilmez.')}
         </li>
@@ -422,6 +413,53 @@ function DiscordWebhookPanel(): JSX.Element {
   )
 }
 
+function RiotKeyPanel(): JSX.Element {
+  const [view, setView] = useState<RiotKeyView | null>(null)
+  const [key, setKey] = useState('')
+  const [notice, setNotice] = useState<Notice>(null)
+
+  useEffect(() => {
+    void window.api.getRiotKey().then(setView)
+  }, [])
+
+  const save = async (): Promise<void> => {
+    try {
+      setView(await window.api.saveRiotKey(key))
+      setNotice({ kind: 'ok', text: key.trim() ? tr('Kaydedildi.') : tr('Anahtar kaldırıldı.') })
+      setKey('')
+    } catch {
+      setNotice({ kind: 'error', text: tr('Geçerli bir Riot API anahtarı değil.') })
+    }
+  }
+
+  return (
+    <section className="space-y-4 rounded border border-val-line bg-val-panel p-5">
+      <div>
+        <h2 className="text-base font-bold">{tr('Riot API anahtarı (profil arama)')}</h2>
+        <p className="text-sm text-val-mute">
+          {tr('Listende olmayan oyuncuları aramak için developer.riotgames.com adresindeki kendi anahtarını gir. Geliştirme anahtarı 24 saat geçerlidir. Riot, izin vermemiş oyuncuların verisini göstermeyi onaylamıyor; anahtarın iptal edilebilir.')}
+        </p>
+      </div>
+      <input
+        type="password"
+        autoComplete="off"
+        className={`${field} w-full px-3 py-2 select-text`}
+        value={key}
+        onChange={(e) => setKey(e.target.value)}
+        placeholder={view?.configured ? tr('Kayıtlı: {hint} (değiştirmek için yeni anahtar yaz, kaldırmak için boş kaydet)', { hint: view.hint }) : 'RGAPI-…'}
+      />
+      <button
+        onClick={() => void save()}
+        disabled={!key.trim() && !view?.configured}
+        className="flex items-center gap-2 rounded bg-val-red px-4 py-2 text-sm font-bold hover:opacity-90 disabled:opacity-40"
+      >
+        <Save size={15} /> {tr('Kaydet')}
+      </button>
+      {notice && <p className={`text-sm ${notice.kind === 'ok' ? 'text-emerald-400' : 'text-val-red'}`}>{notice.text}</p>}
+    </section>
+  )
+}
+
 function BackupPanel(): JSX.Element {
   const [notice, setNotice] = useState<Notice>(null)
   const run = async (kind: 'export' | 'import'): Promise<void> => {
@@ -439,7 +477,7 @@ function BackupPanel(): JSX.Element {
       <div>
         <h2 className="text-base font-bold">{tr('Ayar yedeği')}</h2>
         <p className="text-sm text-val-mute">
-          {tr('Ayarlarını, wishlist\'ini ve nişangah kütüphaneni dosyaya kaydet veya başka bir bilgisayarda yükle. Telegram token\'ı ve maç geçmişi yedeğe girmez. Yüklenen yedekte instalock riski her zaman yeniden onaylatılır.')}
+          {tr('Ayarlarını, wishlist\'ini ve nişangah kütüphaneni dosyaya kaydet veya başka bir bilgisayarda yükle. Telegram token\'ı ve maç geçmişi yedeğe girmez. Yüklenen yedekte oyuncu istatistikleri her zaman kapalı gelir.')}
         </p>
       </div>
       <div className="flex items-center gap-3">
@@ -462,6 +500,7 @@ export default function SettingsPage(): JSX.Element {
       <GeneralPanel />
       <AiPanel />
       <DiscordWebhookPanel />
+      <RiotKeyPanel />
       <BackupPanel />
       <RiskPanel />
       <TelegramPanel />

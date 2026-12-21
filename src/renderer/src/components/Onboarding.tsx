@@ -44,7 +44,7 @@ export default function Onboarding(): JSX.Element | null {
               <p className="flex items-start gap-2">
                 <ShieldAlert size={18} className="mt-0.5 shrink-0 text-orange-400" />
                 <span>
-                  {tr('Riot\'un resmi olmayan yerel arayüzünü kullanıyoruz; Riot bunu desteklemez. Instalocker ve Dodge asistanı gibi özellikler hesabına yönelik risk taşıyabilir. Önermiyoruz, kullanırsan sorumluluk sana aittir.')}
+                  {tr('Riot\'un resmi olmayan yerel arayüzünü kullanıyoruz; Riot bunu desteklemez. Overlay ve oyuncu istatistikleri gibi özellikler hesabına yönelik risk taşıyabilir. Önermiyoruz, kullanırsan sorumluluk sana aittir.')}
                 </span>
               </p>
             </div>
