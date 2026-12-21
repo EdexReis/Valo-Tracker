@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { Download, Loader2, Skull } from 'lucide-react'
 import type { MatchDetail, RoundInfo, TimelineFormat } from '@shared/types'
 import Heatmap from './Heatmap'
+import MatchReport from './MatchReport'
 import { tr } from '@shared/i18n'
 
 const TYPE_LABEL = { pistol: 'Pistol', eco: 'Eco', force: 'Force', full: 'Full buy' } as const
@@ -118,6 +119,9 @@ export default function MatchDetailPanel({ matchId }: { matchId: string }): JSX.
 
   return (
     <div className="grid gap-5 rounded-b border border-t-0 border-val-line bg-val-bg/60 p-4 lg:grid-cols-[1fr_280px]">
+      <div className="lg:col-span-2">
+        <MatchReport detail={detail} />
+      </div>
       <div className="space-y-4">
         <div>
           <h3 className="mb-2 text-xs font-bold uppercase tracking-widest text-val-mute">{tr('Raund akışı')}</h3>

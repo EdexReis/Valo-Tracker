@@ -5,6 +5,7 @@ import type { AuthService } from './AuthService'
 import type { AssetCacheService } from './AssetCacheService'
 import type { HistoryStore } from './HistoryStore'
 import { computeVTS, openingDuels, VTS_VERSION } from './vts'
+import { buildReport } from './report'
 import { weaponKey, weaponTally } from './weapons'
 import type { MatchTimeline, TimelineEvent } from '@shared/timeline'
 import { tr } from '@shared/i18n'
@@ -287,7 +288,29 @@ export class MatchService {
         if (p) killPts.push(p)
       }
     }
+    const report = buildReport(d, puuid)
+    const visible = new Set(this.history.visibleIn(puuid, matchId))
+    const names = await this.resolveNames([...visible].filter((id) => id !== puuid)).catch(() => new Map<string, string>())
+    const short = new Map(report.rows.map((r, i) => [r.puuid, String(i)]))
     return {
+      players: report.rows.map(({ puuid: id, characterId, tier, ...stats }) => {
+        const agent = this.assets.agent(characterId)
+        const rank = tier > 0 ? this.assets.tier(tier) : null
+        return {
+          ...stats,
+          id: short.get(id)!,
+          name: visible.has(id) ? (names.get(id) ?? null) : null,
+          agentName: agent?.name ?? '?',
+          agentIcon: agent?.icon ?? null,
+          isSelf: id === puuid,
+          tierName: rank?.name ?? '',
+          tierIcon: rank?.icon ?? null
+        }
+      }),
+      duels: Object.fromEntries(
+        Object.entries(report.duels).map(([a, row]) => [short.get(a)!, Object.fromEntries(Object.entries(row).map(([b, n]) => [short.get(b)!, n]))])
+      ),
+      teamMode: report.teamMode,
       matchId,
       mapName: map?.name ?? tr('Bilinmeyen Harita'),
       mapIcon: map?.minimap ?? null,

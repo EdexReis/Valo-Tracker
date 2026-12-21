@@ -19,6 +19,8 @@ interface FileShape {
   mates?: Record<string, Record<string, string[]>>
   /** account puuid -> player puuid -> Riot ID, for the profile search (streamer-mode players are never recorded) */
   seen?: Record<string, Record<string, { name: string; tag: string }>>
+  /** account puuid -> matchId -> players who were not hiding their identity in that match */
+  visible?: Record<string, Record<string, string[]>>
 }
 
 const MAX_MATCHES = 2000
@@ -32,7 +34,7 @@ export class HistoryStore {
   constructor() {
     try {
       const parsed = JSON.parse(readFileSync(this.file, 'utf8')) as Partial<FileShape>
-      this.data = { accounts: parsed.accounts ?? {}, last: parsed.last ?? null, reportWeek: parsed.reportWeek, mates: parsed.mates ?? {}, seen: parsed.seen ?? {} }
+      this.data = { accounts: parsed.accounts ?? {}, last: parsed.last ?? null, reportWeek: parsed.reportWeek, mates: parsed.mates ?? {}, seen: parsed.seen ?? {}, visible: parsed.visible ?? {} }
     } catch {
       /* first run */
     }
@@ -150,6 +152,20 @@ export class HistoryStore {
     const ids = Object.keys(known)
     if (ids.length > 3000) for (const id of ids.slice(0, ids.length - 3000)) delete known[id]
     this.save()
+  }
+
+  /** The caller passes only players who are not hiding their identity. */
+  recordVisible(account: string, matchId: string, puuids: string[]): void {
+    const byMatch = ((this.data.visible ??= {})[account] ??= {})
+    if (JSON.stringify(byMatch[matchId]) === JSON.stringify(puuids)) return
+    byMatch[matchId] = puuids
+    const ids = Object.keys(byMatch)
+    if (ids.length > 500) for (const id of ids.slice(0, ids.length - 500)) delete byMatch[id]
+    this.save()
+  }
+
+  visibleIn(account: string, matchId: string): string[] {
+    return this.data.visible?.[account]?.[matchId] ?? []
   }
 
   seenPlayers(account: string): Array<{ puuid: string; name: string; tag: string }> {

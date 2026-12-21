@@ -5,7 +5,7 @@ import Sidebar from './components/Sidebar'
 import Onboarding from './components/Onboarding'
 import { useApp } from './store'
 import CompBanner from './components/CompBanner'
-import SuggestBanner from './components/SuggestBanner'
+import MapGuideCard from './components/MapGuideCard'
 
 export default function App(): JSX.Element {
   const { appSettings } = useApp()
@@ -20,7 +20,7 @@ export default function App(): JSX.Element {
         <Sidebar tabs={TABS} active={active} onSelect={setActive} />
         <main className="min-w-0 flex-1 overflow-y-auto p-6">
           <CompBanner />
-          <SuggestBanner />
+          <MapGuideCard />
           <Page />
         </main>
       </div>

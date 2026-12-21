@@ -9,6 +9,7 @@ import {
   groupStats,
   isoWeekKey,
   losingStreak,
+  mapGuide,
   projectRank,
   summarizePlayerStats,
   totals,
@@ -227,5 +228,23 @@ describe('summarizePlayerStats', () => {
       match(3, 'win', { kills: 15, deaths: 15, acs: 200, hsPercent: 20 })
     ])
     expect(s).toEqual({ games: 3, kd: 1, acs: 200, hsPercent: 20, winRate: 67 })
+  })
+})
+
+describe('mapGuide', () => {
+  const on = (i: number, result: MatchSummary['result'], agentName: string): MatchSummary => match(i, result, { mapName: 'Ascent', agentName })
+
+  it('returns null for a map never played', () => {
+    expect(mapGuide([on(1, 'win', 'Jett')], 'Lotus')).toBeNull()
+  })
+
+  it('counts the record and ranks agents with enough games first', () => {
+    const g = mapGuide(
+      [on(1, 'win', 'Sage'), on(2, 'win', 'Jett'), on(3, 'loss', 'Jett'), on(4, 'loss', 'Jett'), on(5, 'draw', 'Omen'), on(6, 'loss', 'Omen')],
+      'Ascent'
+    )!
+    expect(g).toMatchObject({ games: 6, wins: 2, losses: 3, winRate: 40 })
+    expect(g.agents.map((a) => a.key)).toEqual(['Jett', 'Omen', 'Sage'])
+    expect(g.recent).toHaveLength(5)
   })
 })

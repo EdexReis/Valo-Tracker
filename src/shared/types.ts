@@ -252,7 +252,33 @@ export interface EconSummary {
   overbuys: number
 }
 
+export interface ReportPlayer {
+  /** position in the report, not the account id: the renderer never needs puuids */
+  id: string
+  /** null unless the player was seen not hiding their identity in this very match */
+  name: string | null
+  agentName: string
+  agentIcon: string | null
+  teamId: string
+  isSelf: boolean
+  tierName: string
+  tierIcon: string | null
+  kills: number
+  deaths: number
+  assists: number
+  acs: number
+  adr: number
+  hsPercent: number
+  firstBloods: number
+  firstDeaths: number
+}
+
 export interface MatchDetail {
+  /** my team first, each team sorted by ACS */
+  players: ReportPlayer[]
+  /** duels[a][b] = how often player id a killed enemy id b */
+  duels: Record<string, Record<string, number>>
+  teamMode: boolean
   matchId: string
   mapName: string
   mapIcon: string | null

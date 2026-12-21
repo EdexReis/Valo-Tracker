@@ -89,7 +89,6 @@ export const en: Record<string, string> = {
   "Takımda 3 veya daha fazla Düellocu var! Kazanma şansınız düşebilir.": "Your team has 3 or more Duelists! Your chances of winning may drop.",
   "Takımda görüş engelleyici (Smoke) yok! Kazanma şansınız düşebilir.": "Your team has no smoke controller! Your chances of winning may drop.",
   "⚠️ Taktiksel Uyarı: {message}": "⚠️ Tactical warning: {message}",
-  "{map} haritasında en iyi ajanın {agent} (%{rate} galibiyet, {n} maç).": "Your best agent on {map} is {agent} ({rate}% win rate, {n} matches).",
 
   // ---- match history and detail
   "Kariyer / Geçmiş ": "Career / History",
@@ -538,6 +537,19 @@ export const en: Record<string, string> = {
   "Oyuncu {n}": "Player {n}",
   "Ayarlarını, wishlist'ini ve nişangah kütüphaneni dosyaya kaydet veya başka bir bilgisayarda yükle. Telegram token'ı ve maç geçmişi yedeğe girmez. Yüklenen yedekte oyuncu istatistikleri her zaman kapalı gelir.": "Save your settings, wishlist and crosshair library to a file, or load them on another computer. The Telegram token and match history are not part of the backup. Player stats are always off after loading a backup.",
   "Riot'un resmi olmayan yerel arayüzünü kullanıyoruz; Riot bunu desteklemez. Overlay ve oyuncu istatistikleri gibi özellikler hesabına yönelik risk taşıyabilir. Önermiyoruz, kullanırsan sorumluluk sana aittir.": "We use Riot's unofficial local interface, which Riot does not support. Features such as the overlay and player stats may put your account at risk. We don't recommend them; use them at your own responsibility.",
+
+  "Sen": "You",
+  "Raundun ilk kill'i / ilk ölümü": "First kill / first death of the round",
+  "Skor tablosu": "Scoreboard",
+  "Düellolar (öldürme - ölme)": "Duels (kills - deaths)",
+  "Adlar yalnızca bu maçı canlı taradıysan ve oyuncu kimliğini gizlemiyorsa görünür; diğerleri ajan adıyla listelenir.": "Names appear only if you scanned this match live and the player was not hiding their identity; others are listed by agent.",
+
+  "{map} rehberi": "{map} guide",
+  "{w}G {l}M · %{rate} galibiyet": "{w}W {l}L · {rate}% win rate",
+  "Bu haritada kayıtlı maçın yok.": "You have no saved matches on this map.",
+  "{n} maç": "{n} matches",
+  "Son maçların": "Your latest matches",
+  "az veri": "little data",
 
   // ---- misc
   "Başlangıç": "Start"

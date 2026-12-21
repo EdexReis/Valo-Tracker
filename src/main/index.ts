@@ -177,6 +177,11 @@ function wire(): void {
         m.matchId,
         m.players.filter((p) => !p.isSelf && p.teamId === self.teamId && !p.isStreamerMode).map((p) => p.puuid)
       )
+      history.recordVisible(
+        auth.puuid,
+        m.matchId,
+        m.players.filter((p) => !p.isStreamerMode).map((p) => p.puuid)
+      )
       history.recordSeen(
         auth.puuid,
         m.players.filter((p) => !p.isSelf && !p.isStreamerMode && p.tag).map((p) => ({ puuid: p.puuid, name: p.name, tag: p.tag }))

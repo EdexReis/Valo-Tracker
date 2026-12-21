@@ -84,6 +84,36 @@ export function bestAgentOnMap(matches: MatchSummary[], mapName: string): GroupS
   return agents[0] ?? null
 }
 
+export interface MapGuide {
+  games: number
+  wins: number
+  losses: number
+  winRate: number
+  /** up to three; agents with at least 3 games come first, best win rate first */
+  agents: GroupStat[]
+  /** latest matches on the map, newest first */
+  recent: MatchSummary[]
+}
+
+/** The player's own record on a map (ranked-like matches), or null without any. */
+export function mapGuide(newestFirst: MatchSummary[], mapName: string): MapGuide | null {
+  const onMap = newestFirst.filter((m) => isRankedLike(m) && m.mapName === mapName)
+  if (onMap.length === 0) return null
+  const wins = onMap.filter((m) => m.result === 'win').length
+  const losses = onMap.filter((m) => m.result === 'loss').length
+  const reliable = (g: GroupStat): number => Number(g.games >= 3)
+  return {
+    games: onMap.length,
+    wins,
+    losses,
+    winRate: wins + losses ? Math.round((wins / (wins + losses)) * 100) : 0,
+    agents: groupStats(onMap, (m) => m.agentName, (m) => m.agentIcon)
+      .sort((a, b) => reliable(b) - reliable(a) || (reliable(a) ? b.winRate - a.winRate : 0) || b.games - a.games)
+      .slice(0, 3),
+    recent: onMap.slice(0, 5)
+  }
+}
+
 /** Consecutive losses at the start of a newest-first list. */
 export function losingStreak(newestFirst: MatchSummary[]): number {
   let n = 0
